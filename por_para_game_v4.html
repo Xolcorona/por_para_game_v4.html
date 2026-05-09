@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:linear-gradient(135deg,#1a472a 0%,#2d6a4f 40%,#1b4332 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px}
+.game-wrap{width:100%;max-width:720px}
+.card{background:#fffdf5;border-radius:24px;padding:28px;box-shadow:0 8px 32px rgba(0,0,0,0.25)}
+
+#screen-start{text-align:center}
+.title-main{font-family:'Fredoka One',cursive;font-size:2.2rem;color:#1b4332;line-height:1.1}
+.title-sub{font-size:1rem;color:#52796f;margin:6px 0 20px}
+.name-input{width:100%;max-width:320px;padding:12px 18px;border:2.5px solid #b7e4c7;border-radius:14px;font-size:1.1rem;font-family:'Nunito',sans-serif;color:#1b4332;background:#f0fff4;outline:none;text-align:center}
+.name-input:focus{border-color:#2d6a4f}
+.section-label{font-size:0.85rem;font-weight:700;color:#52796f;text-transform:uppercase;letter-spacing:.08em;margin:18px 0 10px}
+.animals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:480px;margin:0 auto 20px}
+.animal-btn{background:#f0fff4;border:2.5px solid #b7e4c7;border-radius:16px;padding:10px 6px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.animal-btn:hover{border-color:#2d6a4f;background:#d8f3dc}
+.animal-btn.selected{border-color:#1b4332;background:#d8f3dc;box-shadow:0 0 0 3px #b7e4c7}
+.animal-emoji{font-size:2.2rem;line-height:1}
+.animal-name{font-size:0.72rem;font-weight:700;color:#2d6a4f}
+.btn-start{background:#1b4332;color:#fff;border:none;border-radius:14px;padding:14px 36px;font-size:1.1rem;font-family:'Fredoka One',cursive;cursor:pointer;margin-top:8px;transition:transform .15s,background .15s}
+.btn-start:hover{background:#2d6a4f;transform:scale(1.04)}
+.btn-start:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+#screen-game{display:none}
+.game-header{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.player-tag{display:flex;align-items:center;gap:8px;background:#d8f3dc;border-radius:12px;padding:8px 14px;flex:1;min-width:0}
+.player-emoji{font-size:1.6rem;flex-shrink:0}
+.player-name{font-weight:800;color:#1b4332;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hearts-wrap{display:flex;align-items:center;gap:4px;background:#fff0f0;border-radius:12px;padding:7px 12px;border:1.5px solid #f5c6c6}
+.heart{font-size:1.4rem;line-height:1;transition:transform .3s,filter .3s}
+.heart.lost{filter:grayscale(1);opacity:.35;transform:scale(0.85)}
+.level-badge{background:#1b4332;color:#d8f3dc;border-radius:10px;padding:6px 14px;font-weight:700;font-size:0.85rem;white-space:nowrap}
+.progress-wrap{background:#d8f3dc;border-radius:8px;height:8px;margin-bottom:20px;overflow:hidden}
+.progress-bar{height:100%;background:linear-gradient(90deg,#2d6a4f,#52796f);border-radius:8px;transition:width .4s}
+
+.question-image{width:100%;height:130px;border-radius:16px;background:#f0fff4;border:2px solid #b7e4c7;display:flex;align-items:center;justify-content:center;margin-bottom:16px;overflow:hidden;position:relative}
+.scene-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.scene-label{font-size:0.72rem;color:#52796f;font-weight:600;position:absolute;bottom:8px}
+
+.grammar-badge{display:inline-block;background:#1b4332;color:#d8f3dc;border-radius:8px;padding:4px 12px;font-size:0.78rem;font-weight:700;margin-bottom:10px}
+.question-text{font-size:1.2rem;color:#1b4332;font-weight:700;line-height:1.6;margin-bottom:18px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.blank-wrap{display:inline-flex;align-items:center}
+.blank-input{border:none;border-bottom:3px solid #2d6a4f;background:transparent;font-size:1.2rem;font-family:'Nunito',sans-serif;font-weight:700;color:#1b4332;outline:none;width:80px;text-align:center;padding:2px 4px}
+.blank-input:focus{border-bottom-color:#1b4332}
+.blank-input.error{border-bottom-color:#c0392b;color:#c0392b}
+.blank-input.correct{border-bottom-color:#27ae60;color:#27ae60}
+
+.attempts-dots{display:flex;gap:6px;margin-bottom:12px}
+.dot{width:12px;height:12px;border-radius:50%;background:#b7e4c7;border:2px solid #52796f}
+.dot.used{background:#e74c3c;border-color:#c0392b}
+
+.feedback-box{border-radius:14px;padding:14px 18px;margin-bottom:14px;font-weight:700;font-size:1rem;display:none;animation:fadeIn .3s}
+.feedback-box.error-fb{background:#fdecea;border:2px solid #e74c3c;color:#c0392b}
+.feedback-box.correct-fb{background:#eafaf1;border:2px solid #27ae60;color:#27ae60}
+.feedback-box.warning-fb{background:#fef9e7;border:2px solid #f39c12;color:#e67e22}
+.feedback-title{font-size:1.05rem;font-weight:800;margin-bottom:4px}
+.feedback-exp{font-size:0.9rem;font-weight:600;opacity:.9}
+
+.btn-row{display:flex;gap:10px;margin-top:4px}
+.btn-game{border:none;border-radius:12px;padding:11px 22px;font-size:0.95rem;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;transition:all .15s}
+.btn-check{background:#1b4332;color:#fff;flex:1}
+.btn-check:hover{background:#2d6a4f}
+.btn-prev{background:#d8f3dc;color:#1b4332}
+.btn-prev:hover{background:#b7e4c7}
+.btn-next{background:#52796f;color:#fff}
+.btn-next:hover{background:#2d6a4f}
+
+#screen-end{display:none;text-align:center}
+.end-emoji{font-size:4rem;margin-bottom:10px}
+.end-title{font-family:'Fredoka One',cursive;font-size:2rem;color:#1b4332;margin-bottom:8px}
+.end-sub{color:#52796f;margin-bottom:20px;font-size:1rem}
+.score-circle{width:110px;height:110px;border-radius:50%;background:#1b4332;color:#d8f3dc;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 20px;font-family:'Fredoka One',cursive}
+.score-num{font-size:2.4rem;line-height:1}
+.score-lbl{font-size:0.75rem;opacity:.8}
+.btn-restart{background:#1b4332;color:#fff;border:none;border-radius:14px;padding:13px 32px;font-size:1rem;font-family:'Fredoka One',cursive;cursor:pointer}
+.btn-restart:hover{background:#2d6a4f}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes heartLose{0%{transform:scale(1)}30%{transform:scale(1.4)}60%{transform:scale(0.5)}100%{transform:scale(0.85);filter:grayscale(1);opacity:.35}}
+</style>
+</head>
+<body>
+<div class="game-wrap">
+
+<!-- INICIO -->
+<div class="card" id="screen-start">
+  <div class="title-main">🌿 POR & PARA</div>
+  <div class="title-sub">Practica las preposiciones en español</div>
+  <p class="section-label">¿Cómo te llamas?</p>
+  <input class="name-input" id="player-name" type="text" placeholder="Escribe tu nombre..." maxlength="20">
+  <p class="section-label">Elige tu personaje</p>
+  <div class="animals-grid" id="animals-grid"></div>
+  <button class="btn-start" id="btn-start" disabled>¡Empezar a jugar!</button>
+</div>
+
+<!-- JUEGO -->
+<div class="card" id="screen-game">
+  <div class="game-header">
+    <div class="hearts-wrap">
+      <span class="heart" id="h1">❤️</span>
+      <span class="heart" id="h2">❤️</span>
+      <span class="heart" id="h3">❤️</span>
+    </div>
+    <div class="player-tag">
+      <span class="player-emoji" id="hdr-emoji"></span>
+      <span class="player-name" id="hdr-name"></span>
+    </div>
+    <div class="level-badge" id="hdr-level">Nivel 1</div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+
+  <div class="question-image" id="q-image"></div>
+  <div class="grammar-badge" id="q-grammar"></div>
+  <div class="question-text" id="q-text"></div>
+
+  <div class="attempts-dots">
+    <div class="dot" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+  </div>
+
+  <div class="feedback-box" id="feedback"></div>
+
+  <div class="btn-row">
+    <button class="btn-game btn-prev" id="btn-prev" onclick="goPrev()">◀ Anterior</button>
+    <button class="btn-game btn-check" id="btn-check" onclick="checkAnswer()">Comprobar ✓</button>
+    <button class="btn-game btn-next" id="btn-next" onclick="goNext()" style="display:none">Siguiente ▶</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="card" id="screen-end">
+  <div class="end-emoji" id="end-emoji"></div>
+  <div class="end-title" id="end-title"></div>
+  <div class="end-sub" id="end-sub"></div>
+  <div class="score-circle"><div class="score-num" id="end-score">0</div><div class="score-lbl">correctas</div></div>
+  <button class="btn-restart" onclick="restartGame()">Jugar de nuevo 🔄</button>
+</div>
+
+</div>
+<script>
+const ANIMALS=[
+  {emoji:'🦅',name:'Águila Real'},{emoji:'🐆',name:'Jaguar'},
+  {emoji:'🦎',name:'Ajolote'},{emoji:'🦜',name:'Guacamaya'},
+  {emoji:'🐢',name:'Tortuga'},{emoji:'🦊',name:'Zorro'},
+  {emoji:'🐍',name:'Víbora'},{emoji:'🦩',name:'Flamenco'}
+];
+
+const ALL_QUESTIONS=[
+  {level:1,use:'Para + finalidad',answer:'para',scene:'📚✏️',sceneTip:'Estudiar en casa',full:'Estudio español ___ hablar con mis amigos.'},
+  {level:1,use:'Para + destinatario',answer:'para',scene:'🎁🎀',sceneTip:'Un regalo especial',full:'Este regalo es ___ mi mamá.'},
+  {level:1,use:'Por + causa',answer:'por',scene:'🤧😷',sceneTip:'Enfermo en casa',full:'No fui a clase ___ el frío.'},
+  {level:1,use:'Por + medio',answer:'por',scene:'📱💬',sceneTip:'Hablar por teléfono',full:'Hablo con ella ___ teléfono.'},
+  {level:1,use:'Para + plazo',answer:'para',scene:'📅⏰',sceneTip:'Tarea con fecha límite',full:'Necesito terminar la tarea ___ el viernes.'},
+  {level:1,use:'Por + causa',answer:'por',scene:'😴🛌',sceneTip:'Llegar tarde',full:'Llegué tarde ___ el tráfico.'},
+  {level:1,use:'Para + finalidad',answer:'para',scene:'🏃‍♂️👟',sceneTip:'Hacer ejercicio',full:'Salgo a correr ___ estar en forma.'},
+  {level:1,use:'Para + destinatario',answer:'para',scene:'🍰🎂',sceneTip:'Pastel de cumpleaños',full:'Este pastel es ___ mi hermano.'},
+  {level:2,use:'Por + movimiento',answer:'por',scene:'🚶🏙️',sceneTip:'Caminando por la ciudad',full:'Caminamos ___ el centro de la ciudad.'},
+  {level:2,use:'Para + finalidad',answer:'para',scene:'🍳🧑‍🍳',sceneTip:'Cocinar algo rico',full:'Necesito huevos ___ hacer el desayuno.'},
+  {level:2,use:'Por + causa',answer:'por',scene:'🚌😟',sceneTip:'Perdí el autobús',full:'Perdí el autobús ___ dormir mucho.'},
+  {level:2,use:'Para + destinatario',answer:'para',scene:'✉️📨',sceneTip:'Una carta importante',full:'Hay una carta aquí ___ ti.'},
+  {level:2,use:'Por + medio',answer:'por',scene:'📧💻',sceneTip:'Correo electrónico',full:'Te mando los documentos ___ correo electrónico.'},
+  {level:2,use:'Por + movimiento',answer:'por',scene:'🌲🏕️',sceneTip:'Pasear por el bosque',full:'Paseamos ___ el bosque esta mañana.'},
+  {level:2,use:'Para + plazo',answer:'para',scene:'📝🗓️',sceneTip:'Entregar el informe',full:'El informe es ___ el lunes.'},
+  {level:2,use:'Por + medio',answer:'por',scene:'📺📡',sceneTip:'Ver la tele',full:'Vi las noticias ___ televisión.'},
+  {level:3,use:'Para + plazo',answer:'para',scene:'🛫🌍',sceneTip:'Viaje planificado',full:'Reservé el vuelo ___ enero.'},
+  {level:3,use:'Por + movimiento',answer:'por',scene:'🚞🏔️',sceneTip:'Viaje en tren',full:'El tren pasa ___ las montañas.'},
+  {level:3,use:'Por + causa',answer:'por',scene:'🏆😊',sceneTip:'Ganar un premio',full:'Ganó el premio ___ su esfuerzo.'},
+  {level:3,use:'Para + finalidad',answer:'para',scene:'💊🏥',sceneTip:'Medicina del doctor',full:'Tomé esta medicina ___ sentirme mejor.'},
+  {level:3,use:'Para + destinatario',answer:'para',scene:'👩‍🏫📋',sceneTip:'Trabajo para el profesor',full:'Este ejercicio es ___ la profesora González.'},
+  {level:3,use:'Por + causa',answer:'por',scene:'🌧️☂️',sceneTip:'Lluvia inesperada',full:'No salimos ___ la lluvia.'},
+  {level:3,use:'Para + plazo',answer:'para',scene:'🏗️📐',sceneTip:'Obra en construcción',full:'El edificio estará listo ___ diciembre.'},
+  {level:3,use:'Por + movimiento',answer:'por',scene:'🚢🌊',sceneTip:'Viaje en barco',full:'El barco navegó ___ el Caribe.'}
+];
+
+const EXPLANATIONS={
+  'Para + finalidad':'Usamos PARA para indicar la finalidad o el objetivo de una acción.',
+  'Para + destinatario':'Usamos PARA cuando algo va dirigido a una persona específica.',
+  'Para + plazo':'Usamos PARA para indicar una fecha límite o un plazo.',
+  'Por + causa':'Usamos POR para expresar la razón o causa de algo.',
+  'Por + medio':'Usamos POR para indicar el medio de comunicación o transporte.',
+  'Por + movimiento':'Usamos POR para indicar movimiento a través de un lugar.'
+};
+
+let playerName='',playerEmoji='';
+let currentQ=0,score=0,lives=3;
+let answered=[],wrongCounts={};
+let shuffled=[];
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildShuffledDeck(){
+  // Agrupa por nivel, mezcla cada nivel por separado, luego concatena
+  const l1=shuffle(ALL_QUESTIONS.filter(q=>q.level===1)).slice(0,5);
+  const l2=shuffle(ALL_QUESTIONS.filter(q=>q.level===2)).slice(0,5);
+  const l3=shuffle(ALL_QUESTIONS.filter(q=>q.level===3)).slice(0,5);
+  return [...l1,...l2,...l3];
+}
+
+function buildAnimalsGrid(){
+  const g=document.getElementById('animals-grid');
+  ANIMALS.forEach(a=>{
+    const b=document.createElement('button');
+    b.className='animal-btn';
+    b.innerHTML=`<span class="animal-emoji">${a.emoji}</span><span class="animal-name">${a.name}</span>`;
+    b.onclick=()=>{
+      document.querySelectorAll('.animal-btn').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+      playerEmoji=a.emoji;
+      checkReady();
+    };
+    g.appendChild(b);
+  });
+}
+
+function checkReady(){
+  const n=document.getElementById('player-name').value.trim();
+  document.getElementById('btn-start').disabled=!(n&&playerEmoji);
+}
+
+document.getElementById('player-name').addEventListener('input',checkReady);
+document.getElementById('btn-start').addEventListener('click',()=>{
+  playerName=document.getElementById('player-name').value.trim();
+  startGame();
+});
+
+function startGame(){
+  shuffled=buildShuffledDeck();
+  answered=new Array(shuffled.length).fill(null);
+  wrongCounts={};
+  currentQ=0;score=0;lives=3;
+  renderHearts();
+  document.getElementById('screen-start').style.display='none';
+  document.getElementById('screen-game').style.display='block';
+  document.getElementById('hdr-emoji').textContent=playerEmoji;
+  document.getElementById('hdr-name').textContent=playerName;
+  loadQuestion();
+}
+
+function renderHearts(){
+  ['h1','h2','h3'].forEach((id,i)=>{
+    const h=document.getElementById(id);
+    h.className='heart';
+    if(i>=lives)h.classList.add('lost');
+  });
+}
+
+function loseHeart(){
+  const ids=['h1','h2','h3'];
+  const h=document.getElementById(ids[lives-1]);
+  lives--;
+  h.style.animation='none';
+  h.offsetHeight;
+  h.style.animation='heartLose .5s forwards';
+  setTimeout(()=>h.classList.add('lost'),480);
+}
+
+function loadQuestion(){
+  const q=shuffled[currentQ];
+  document.getElementById('hdr-level').textContent='Nivel '+q.level;
+  const pct=Math.round(currentQ/shuffled.length*100);
+  document.getElementById('progress-bar').style.width=pct+'%';
+
+  document.getElementById('q-image').innerHTML=`
+    <div class="scene-bg">
+      <span style="font-size:4.8rem">${q.scene}</span>
+      <span class="scene-label">${q.sceneTip}</span>
+    </div>`;
+
+  // Solo mostrar badge de uso gramatical si ya respondieron (correcto o incorrecto)
+  const isDone=answered[currentQ]!==null;
+  document.getElementById('q-grammar').textContent=q.use;
+  document.getElementById('q-grammar').style.display=isDone?'inline-block':'none';
+
+  const parts=q.full.split('___');
+  const wasWrong=answered[currentQ]==='__wrong__';
+  const displayVal=wasWrong?q.answer:(answered[currentQ]||'');
+  const cls=answered[currentQ]===null?'blank-input':(wasWrong?'blank-input error':'blank-input correct');
+  const ro=isDone?'readonly':'';
+
+  document.getElementById('q-text').innerHTML=
+    `${parts[0]}<span class="blank-wrap"><input class="${cls}" id="blank" type="text" maxlength="6" autocomplete="off" spellcheck="false" value="${displayVal}" ${ro}></span>${parts[1]||''}`;
+
+  const d1=document.getElementById('dot1'),d2=document.getElementById('dot2');
+  d1.className='dot';d2.className='dot';
+  if((wrongCounts[currentQ]||0)>=1)d1.classList.add('used');
+  if((wrongCounts[currentQ]||0)>=2)d2.classList.add('used');
+
+  document.getElementById('feedback').style.display='none';
+  document.getElementById('btn-check').style.display=isDone?'none':'block';
+  document.getElementById('btn-next').style.display=isDone?'inline-block':'none';
+  document.getElementById('btn-prev').style.display=currentQ>0?'inline-block':'none';
+
+  if(!isDone){
+    const inp=document.getElementById('blank');
+    if(inp){inp.focus();inp.addEventListener('keypress',e=>{if(e.key==='Enter')checkAnswer();});}
+  }
+}
+
+function checkAnswer(){
+  const inp=document.getElementById('blank');
+  if(!inp)return;
+  const val=inp.value.trim().toLowerCase();
+  if(!val){showFeedback('error','<div class="feedback-title">⚠️ Campo vacío</div><div class="feedback-exp">Escribe "por" o "para" en el espacio.</div>');return;}
+  const q=shuffled[currentQ];
+
+  if(val===q.answer){
+    inp.className='blank-input correct';
+    inp.setAttribute('readonly','');
+    answered[currentQ]=val;
+    if((wrongCounts[currentQ]||0)===0)score++;
+    document.getElementById('q-grammar').style.display='inline-block';
+    showFeedback('correct','<div class="feedback-title">✅ ¡Correcto!</div><div class="feedback-exp">'+EXPLANATIONS[q.use]+'</div>');
+    document.getElementById('btn-check').style.display='none';
+    document.getElementById('btn-next').style.display='inline-block';
+  } else {
+    wrongCounts[currentQ]=(wrongCounts[currentQ]||0)+1;
+    inp.className='blank-input error';
+    if(wrongCounts[currentQ]===1){
+      document.getElementById('dot1').classList.add('used');
+      showFeedback('error','<div class="feedback-title">❌ ¡Ups, cometiste un error!</div><div class="feedback-exp">'+EXPLANATIONS[q.use]+'</div>');
+    } else {
+      document.getElementById('dot2').classList.add('used');
+      failQuestion();
+    }
+  }
+}
+
+function failQuestion(){
+  const q=shuffled[currentQ];
+  const inp=document.getElementById('blank');
+  if(inp){inp.value=q.answer;inp.className='blank-input error';inp.setAttribute('readonly','');}
+  answered[currentQ]='__wrong__';
+  document.getElementById('q-grammar').style.display='inline-block';
+  loseHeart();
+  if(lives<=0){
+    showFeedback('warning','<div class="feedback-title">💔 ¡Sin vidas!</div><div class="feedback-exp">La respuesta correcta es "'+q.answer+'". '+EXPLANATIONS[q.use]+'</div>');
+    setTimeout(()=>endGame(true),3200);
+  } else {
+    showFeedback('warning','<div class="feedback-title">💔 ¡Ups, cometiste un error!</div><div class="feedback-exp">La respuesta correcta es "'+q.answer+'". '+EXPLANATIONS[q.use]+'</div>');
+    document.getElementById('btn-check').style.display='none';
+    document.getElementById('btn-next').style.display='inline-block';
+  }
+}
+
+function showFeedback(type,html){
+  const fb=document.getElementById('feedback');
+  fb.className='feedback-box '+(type==='correct'?'correct-fb':type==='warning'?'warning-fb':'error-fb');
+  fb.innerHTML=html;
+  fb.style.display='block';
+}
+
+function goNext(){
+  if(currentQ<shuffled.length-1){currentQ++;loadQuestion();}
+  else endGame(false);
+}
+
+function goPrev(){
+  if(currentQ>0){currentQ--;loadQuestion();}
+}
+
+function endGame(failed){
+  document.getElementById('screen-game').style.display='none';
+  document.getElementById('screen-end').style.display='block';
+  document.getElementById('end-emoji').textContent=playerEmoji;
+  if(failed){
+    document.getElementById('end-title').textContent='¡Sin vidas, '+playerName+'!';
+    document.getElementById('end-sub').textContent='Se acabaron los corazones. ¡Vuelve a intentarlo!';
+  } else {
+    document.getElementById('end-title').textContent='¡Felicidades, '+playerName+'!';
+    document.getElementById('end-sub').textContent='Completaste todas las preguntas. ¡Excelente trabajo!';
+  }
+  document.getElementById('end-score').textContent=score+'/'+shuffled.length;
+}
+
+function restartGame(){
+  document.getElementById('screen-end').style.display='none';
+  document.getElementById('screen-start').style.display='block';
+}
+
+buildAnimalsGrid();
+</script>
+</body>
+</html>
